@@ -57,7 +57,7 @@ public class FlickerTest : Scene {
 
 	[Subroutine]
 	public override void Load() {
-		NES.PPU.ClearNametable0(0);
+		Hardware.ClearNametable0(0);
 		
 		VRamQueue.Reset();
 

@@ -23,7 +23,7 @@ public class Engine : Module {
 
 	[CodeSection]
 	public void Reset() {
-		NES.IRQ.Disable();
+		AL.DisableInterrupts();
 		CPU6502.CLD();
 		NES.APU.FrameCounter.Set(0x40);
 		Stack.Reset();

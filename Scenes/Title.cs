@@ -9,7 +9,7 @@ namespace FlickerTest.Scenes;
 public class Title : Scene {
 	[Subroutine]
 	public override void Load() {
-		NES.PPU.ClearNametable0(0);
+		Hardware.ClearNametable0(0);
 
 		AL.Module<VRamQueue>().Reset();
 
