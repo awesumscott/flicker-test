@@ -1,9 +1,8 @@
-﻿using NESSharp.Common;
+using NESSharp.Common;
 using NESSharp.Common.Input;
 using NESSharp.Core;
 using NESSharp.Lib.SceneManager;
 using NESSharp.Lib.VRamQueue;
-using static NESSharp.Core.CPU6502;
 
 namespace FlickerTest;
 
@@ -53,8 +52,8 @@ public class Engine : Module {
 
 			AL.Module<SceneManager>().Step();
 
-			A.Set(nmiCount);
-			Loop.Do_old().While(() => nmiCount.Equals(A) );
+			CPU.A.Set(nmiCount);
+			Loop.Do_old().While(() => nmiCount.Equals(CPU.A) );
 
 			AL.Module<SceneManager>().CheckLoadNeeded();
 

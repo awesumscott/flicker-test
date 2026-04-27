@@ -1,18 +1,17 @@
-﻿using NESSharp.Common;
+using NESSharp.Common;
 using NESSharp.Common.Input;
 using NESSharp.Core;
 using NESSharp.Lib.SceneManager;
 using NESSharp.Lib.VRamQueue;
 using System.Collections.Generic;
 using System.Linq;
-using static NESSharp.Core.CPU6502;
 
 /*
 
 	Flicker Test Scene
 
 	B - skip rate decreased
-	A - skip rate increased
+	CPU.A - skip rate increased
 	Select - Toggle sprite layouts (single line and rows of 20)
 	D-pad - Move around player character (no-flicker) to test impact on flickering
 
@@ -77,7 +76,7 @@ public class FlickerTest : Scene {
 		NES.PPU.OAM.Object[3].Tile.Set(_PlayerTile3);
 		NES.PPU.OAM.Object[3].Attr.Set(0);
 		
-		Loop.ForEach(X, _scatterSprites, (face, _) => face.Init());
+		Loop.ForEach(CPU.X, _scatterSprites, (face, _) => face.Init());
 
 		_processed.Set(0);
 		_index.Set(0);
@@ -114,7 +113,7 @@ public class FlickerTest : Scene {
 				AL.GoSub(DrawSkipNum);
 			})
 		);
-		Y.Set(0);
+		CPU.Y.Set(0);
 		If.True(_gamepad.WasPressed(NES.Button.Select), () => {
 			_pattern.Inc();
 			If.True(() => _pattern.Equals(3), () => _pattern.Set(0));
@@ -141,10 +140,10 @@ public class FlickerTest : Scene {
 				jy.Set(0x40);
 		
 				_processed.Set(0);
-				Y.Set(startOffset);
+				CPU.Y.Set(startOffset);
 
 				Loop.Do_old(_ => {
-					var spriteObj = NES.PPU.OAM.Object[Y];
+					var spriteObj = NES.PPU.OAM.Object[CPU.Y];
 					Skipterate_PrepareY(startOffset);
 					spriteObj.Tile.Set(_JunkTile);
 					spriteObj.Attr.Set(1);
@@ -153,7 +152,7 @@ public class FlickerTest : Scene {
 
 					jx.Set(z => z.Add(4));
 					_processed.Inc();
-				}).While(() => A.Set(_processed).NotEquals(60));
+				}).While(() => CPU.A.Set(_processed).NotEquals(60));
 			})
 			.True(() => _pattern.Equals(1), () => {
 				AL.Comment("Four rows pattern");
@@ -162,10 +161,10 @@ public class FlickerTest : Scene {
 				jy.Set(0x30);
 
 				_processed.Set(0);
-				Y.Set(startOffset);
+				CPU.Y.Set(startOffset);
 
 				Loop.Do_old(_ => {
-					var spriteObj = NES.PPU.OAM.Object[Y];
+					var spriteObj = NES.PPU.OAM.Object[CPU.Y];
 					Skipterate_PrepareY(startOffset);
 					spriteObj.Tile.Set(_JunkTile);
 					spriteObj.Attr.Set(1);
@@ -179,14 +178,14 @@ public class FlickerTest : Scene {
 						jx.Set(xStart);
 					});
 					_processed.Inc();
-				}).While(() => A.Set(_processed).NotEquals(60));
+				}).While(() => CPU.A.Set(_processed).NotEquals(60));
 			})
 			.Else(() => {
 				AL.Comment("Moving scattered objects pattern");
-				Y.Set(startOffset);
+				CPU.Y.Set(startOffset);
 
-				Loop.ForEach(X, _scatterSprites, (face, _) => {
-					var spriteObj = NES.PPU.OAM.Object[Y];
+				Loop.ForEach(CPU.X, _scatterSprites, (face, _) => {
+					var spriteObj = NES.PPU.OAM.Object[CPU.Y];
 					jx.Set(face.PosX.Add(8));
 					jy.Set(face.PosY.Add(8));
 
@@ -221,11 +220,11 @@ public class FlickerTest : Scene {
 		Skipterate_Next();
 	}
 
-	private void Skipterate_PrepareY(U8 startOffset) => Y.Set(_index.Add(startOffset).Multiply(4));
+	private void Skipterate_PrepareY(U8 startOffset) => CPU.Y.Set(_index.Add(startOffset).Multiply(4));
 
 	private void Skipterate_Next() {
-		_index.Set(z => A.Set(AL.LabelFor(SkipOption)[Y.Set(_skipOptionIndex)]).Add(z));
-		If.True(() => A.Set(_index).GreaterThan(59),
+		_index.Set(z => CPU.A.Set(AL.LabelFor(SkipOption)[CPU.Y.Set(_skipOptionIndex)]).Add(z));
+		If.True(() => CPU.A.Set(_index).GreaterThan(59),
 			() => _index.Set(z => z.Subtract(60)));
 	}
 
@@ -233,8 +232,8 @@ public class FlickerTest : Scene {
 	public void DrawSkipNum() {
 		VRamQueue.Address.SetU16(0x2332);
 		VRamQueue.TileArray.Draw_Manual(2);
-		VRamQueue.Push(() => A.Set(AL.LabelFor(SkipOptionTile10s)[X.Set(_skipOptionIndex)]));
-		VRamQueue.Push(() => A.Set(AL.LabelFor(SkipOptionTile1s)[X]));
+		VRamQueue.Push(() => CPU.A.Set(AL.LabelFor(SkipOptionTile10s)[CPU.X.Set(_skipOptionIndex)]));
+		VRamQueue.Push(() => CPU.A.Set(AL.LabelFor(SkipOptionTile1s)[CPU.X]));
 		VRamQueue.DonePushing();
 	}
 
@@ -269,14 +268,14 @@ public class FlickerTest : Scene {
 		}
 
 		public void Move() {
-			PosX.Set(z => A.Set(z).Add(AL.LabelFor(MoveX)[Index]));
-			PosY.Set(z => A.Set(z).Add(AL.LabelFor(MoveY)[Index]));
+			PosX.Set(z => CPU6502.A.Set(z).Add(AL.LabelFor(MoveX)[Index]));
+			PosY.Set(z => CPU6502.A.Set(z).Add(AL.LabelFor(MoveY)[Index]));
 
 			//60 to 180
 			If.Block(c => c
-				.True(() => A.Set(PosY).GreaterThan(160),
+				.True(() => CPU6502.A.Set(PosY).GreaterThan(160),
 					() => PosY.Set(z => z.Subtract(100)))
-				.True(() => A.Set(PosY).LessThan(60),
+				.True(() => CPU6502.A.Set(PosY).LessThan(60),
 					() => PosY.Set(z => z.Add(100)))
 			);
 		}
